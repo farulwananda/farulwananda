@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 74" width="384" height="74" role="img" aria-label="LinkedIn">
+  <defs>
+    <style>
+      .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace; }
+    </style>
+  </defs>
+  <rect x="5" y="9" width="378" height="64" rx="4" fill="#000000" stroke="#242424" stroke-width="1"/>
+  <rect x="19" y="24" width="34" height="34" rx="3" fill="#000000" stroke="#242424" stroke-width="1"/>
+  <text x="36" y="46" text-anchor="middle" class="sans" font-size="14.5" font-weight="700" fill="#ffffff">in</text>
+  <text x="67" y="38" class="sans" font-size="14" font-weight="600" fill="#ffffff">LinkedIn</text>
+  <text x="67" y="55" class="mono" font-size="10.5" fill="#666666">connect</text>
+  <path d="M357 45l8-8m0 0h-6m6 0v6" fill="none" stroke="#8a8a8a" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
