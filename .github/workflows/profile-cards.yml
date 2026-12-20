@@ -1,0 +1,52 @@
+name: Profile cards
+
+# Renders the profile card and the contribution graph every day and commits them when they change.
+on:
+  schedule:
+    - cron: '0 16 * * *' # midnight in Bali (WITA)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-cards
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: pip install pillow
+
+      - name: Render and commit
+        env:
+          # Optional repository secret: a personal access token, so private contributions count too.
+          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            ./update.sh --render-only
+            git add profile_*.svg graph_*.svg
+            if git diff --cached --quiet; then
+              echo "Cards unchanged."
+              exit 0
+            fi
+            # GitHub's image proxy caches by URL, so a new ?v= makes it fetch the new cards.
+            perl -pi -e 's/\?v=(\d+)/"?v=".($1+1)/ge' README.md
+            git add README.md
+            git commit -m "chore: update profile cards"
+            git push && exit 0
+            echo "main moved during the render (attempt $attempt); rendering again on top of it."
+            git fetch origin main
+            git reset --hard origin/main
+          done
+          exit 1
