@@ -37,7 +37,7 @@
 <g font-size="14">
 <text x="401.2" y="42.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#f2f3f5">farul@farulwananda </tspan><tspan fill="#24272b">———————————————————————————————————————————</tspan></text>
 <text x="401.2" y="61.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">OS</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> .....................................</tspan><tspan fill="#f2f3f5"> macOS, Linux (VPS)</tspan></text>
-<text x="401.2" y="79.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Uptime</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ..........................</tspan><tspan fill="#f2f3f5"> 6 years, 3 months, 0 days</tspan></text>
+<text x="401.2" y="79.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Uptime</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ...........................</tspan><tspan fill="#f2f3f5"> 6 years, 3 months, 1 day</tspan></text>
 <text x="401.2" y="98.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Location</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ..................................</tspan><tspan fill="#f2f3f5"> Bali, Indonesia</tspan></text>
 <text x="401.2" y="116.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Role</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ..................</tspan><tspan fill="#f2f3f5"> Software Engineer, Backend &amp; DevOps</tspan></text>
 <text x="401.2" y="135.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Company</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ...............................</tspan><tspan fill="#f2f3f5"> KodeKarsa (Founder)</tspan></text>
@@ -53,18 +53,18 @@
 <text x="401.2" y="320.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#f2f3f5">- Telemetry </tspan><tspan fill="#24272b">——————————————————————————————————————————————————</tspan></text>
 <text x="401.2" y="338.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Shipping</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ...........</tspan><tspan fill="#f2f3f5"> laravel-go-ddd-boilerplate (yesterday)</tspan></text>
 <text x="401.2" y="357.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Repos</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ........................</tspan><tspan fill="#f2f3f5"> 53</tspan><tspan fill="#56595f"> | </tspan><tspan fill="#92979f">Stars</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ..............</tspan><tspan fill="#f2f3f5"> 1</tspan></text>
-<text x="401.2" y="375.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Commits</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ..................</tspan><tspan fill="#f2f3f5"> 14,347</tspan><tspan fill="#56595f"> | </tspan><tspan fill="#92979f">Followers</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> .........</tspan><tspan fill="#f2f3f5"> 21</tspan></text>
-<text x="401.2" y="394.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Contrib.1y</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ................</tspan><tspan fill="#f2f3f5"> 9,191</tspan><tspan fill="#56595f"> | </tspan><tspan fill="#92979f">Streak.Max</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> .......</tspan><tspan fill="#f2f3f5"> 99d</tspan></text>
+<text x="401.2" y="375.5" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Commits</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ..................</tspan><tspan fill="#f2f3f5"> 14,418</tspan><tspan fill="#56595f"> | </tspan><tspan fill="#92979f">Followers</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> .........</tspan><tspan fill="#f2f3f5"> 21</tspan></text>
+<text x="401.2" y="394.0" textLength="520.8" lengthAdjust="spacing"><tspan fill="#56595f">. </tspan><tspan fill="#92979f">Contrib.1y</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> ................</tspan><tspan fill="#f2f3f5"> 9,262</tspan><tspan fill="#56595f"> | </tspan><tspan fill="#92979f">Streak.Max</tspan><tspan fill="#f2f3f5">:</tspan><tspan fill="#56595f"> .......</tspan><tspan fill="#f2f3f5"> 99d</tspan></text>
 </g>
 <g shape-rendering="crispEdges">
-<rect x="418.0" y="406.0" width="126.0" height="8" fill="#f2f3f5"><title>TypeScript 25%</title></rect>
-<rect x="546.0" y="406.0" width="120.2" height="8" fill="#c2c5ca"><title>PHP 24%</title></rect>
-<rect x="668.2" y="406.0" width="60.8" height="8" fill="#92979f"><title>Go 12%</title></rect>
-<rect x="731.0" y="406.0" width="50.9" height="8" fill="#74787f"><title>JavaScript 10%</title></rect>
-<rect x="783.9" y="406.0" width="136.1" height="8" fill="#56595f"><title>Other 27%</title></rect>
+<rect x="418.0" y="406.0" width="124.3" height="8" fill="#f2f3f5"><title>TypeScript 25%</title></rect>
+<rect x="544.3" y="406.0" width="120.6" height="8" fill="#c2c5ca"><title>PHP 24%</title></rect>
+<rect x="666.9" y="406.0" width="62.0" height="8" fill="#92979f"><title>Go 13%</title></rect>
+<rect x="731.0" y="406.0" width="50.2" height="8" fill="#74787f"><title>JavaScript 10%</title></rect>
+<rect x="783.1" y="406.0" width="136.9" height="8" fill="#56595f"><title>Other 28%</title></rect>
 <rect x="418.0" y="422.0" width="8" height="8" fill="#f2f3f5"/><text x="432.0" y="430.0" font-size="11" textLength="92.4" fill="#92979f">TypeScript 25%</text>
 <rect x="550.4" y="422.0" width="8" height="8" fill="#c2c5ca"/><text x="564.4" y="430.0" font-size="11" textLength="46.2" fill="#92979f">PHP 24%</text>
-<rect x="636.6" y="422.0" width="8" height="8" fill="#92979f"/><text x="650.6" y="430.0" font-size="11" textLength="39.6" fill="#92979f">Go 12%</text>
+<rect x="636.6" y="422.0" width="8" height="8" fill="#92979f"/><text x="650.6" y="430.0" font-size="11" textLength="39.6" fill="#92979f">Go 13%</text>
 <rect x="716.2" y="422.0" width="8" height="8" fill="#74787f"/><text x="730.2" y="430.0" font-size="11" textLength="92.4" fill="#92979f">JavaScript 10%</text>
-<rect x="848.6" y="422.0" width="8" height="8" fill="#56595f"/><text x="862.6" y="430.0" font-size="11" textLength="59.4" fill="#92979f">Other 27%</text>
+<rect x="848.6" y="422.0" width="8" height="8" fill="#56595f"/><text x="862.6" y="430.0" font-size="11" textLength="59.4" fill="#92979f">Other 28%</text>
 </g></svg>
