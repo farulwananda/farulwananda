@@ -1,25 +1,32 @@
-"""What the profile cards share: the account, the portfolio's colours, the public contribution
-calendar and the 1-bit dither patterns.
-
-The card layout follows github.com/marrrkkk/marrrkkk.
-"""
+"""What the cards share: the account, the season, its colours, and the public contribution calendar."""
 import re
 import urllib.request
-from datetime import date
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 USER = "farulwananda"
 TZ = ZoneInfo("Asia/Makassar")
-FONT = "'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
-SANS = "Geist, -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif"
 
-# One grid for every card: full-width cards are WIDTH wide and link cards half that, so at the
-# README's width="100%" / "50%" they all share one scale and their edges line up. Content starts
-# PAD from the SVG's edge on every card.
+# Full-width cards are WIDTH wide and link cards half that, so at the README's width="100%" and
+# "50%" they share one scale and their edges line up.
 WIDTH = 954
-MARGIN = 4
-PAD = 32
 
+# From `src/editions/2027/seasons.ts` of the portfolio: the colours of its page in each season.
+SEASONS = {
+    "spring": dict(night="#0b3a30", jade="#17805f", mint="#ffcfdd", flame="#fff6f2", fire="#ffd24a", warm="#ee4f8b"),
+    "summer": dict(night="#062f27", jade="#0b7a5e", mint="#8cf2b0", flame="#f6ffe0", fire="#ffc83d", warm="#ff8a2b"),
+    "autumn": dict(night="#3d1c0c", jade="#a13d17", mint="#ffd592", flame="#fff6dc", fire="#ffc83d", warm="#d9581c"),
+    "winter": dict(night="#08333b", jade="#1a6a74", mint="#c3ebec", flame="#f7fffd", fire="#ffc83d", warm="#e8641f"),
+}
+
+
+def today() -> date:
+    return datetime.now(TZ).date()
+
+
+def season(day: date) -> str:
+    """As the portfolio has it: by the month, north of the equator."""
+    return list(SEASONS)[(day.month + 9) % 12 // 3]
 
 
 def mix(a: str, b: str, share: float) -> str:
@@ -28,21 +35,16 @@ def mix(a: str, b: str, share: float) -> str:
     return "#" + "".join(f"{round(x * share + y * (1 - share)):02x}" for x, y in zip(pa, pb))
 
 
-def theme(bg: str, surface: str, border: str, text: str, muted: str, greens: list[str], danger: str) -> dict:
-    """The portfolio's greys: text for emphasis, muted for labels, its guide line (muted 45% into the
-    border) for dots and rules. Green is kept for contribution data, as on the portfolio."""
-    guide = mix(muted, border, 0.45)
-    return dict(bg=bg, surface=surface, border=border, text=text, muted=muted, guide=guide, greens=greens,
-                danger=danger, shades=[text, mix(text, muted, 0.5), muted, mix(muted, guide, 0.5), guide])
-
-
-# The colours of farulwananda.my.id, dark and light.
-THEMES = {
-    "dark": theme("#08090a", "#101214", "#24272b", "#f2f3f5", "#92979f",
-                  ["#171d1b", "#113e2a", "#176b3b", "#239d51", "#42d879"], danger="#ff6b6b"),
-    "light": theme("#fafbfc", "#f0f2f5", "#dfe3e8", "#111318", "#636973",
-                   ["#e1e8e2", "#a5d6af", "#68b77e", "#348d50", "#176e35"], danger="#c93c3c"),
-}
+def themes(day: date) -> dict[str, dict]:
+    """A light panel by day, and the dark one of the portfolio's last part for the evening."""
+    page = SEASONS[season(day)]
+    night, jade, mint, flame, fire, warm = (page[name] for name in ("night", "jade", "mint", "flame", "fire", "warm"))
+    return {
+        "light": dict(page, ground=flame, ink=night, soft=mix(night, flame, 0.72), tile=mint, on_tile=night, accent=warm,
+                      faint=mix(mint, flame, 0.75), ramp=[mix(mint, jade, 0.8), mix(mint, jade, 0.45), jade, mix(jade, night, 0.45)]),
+        "dark": dict(page, ground=jade, ink=flame, soft=mix(flame, jade, 0.75), tile=mix(night, jade, 0.72), on_tile=flame, accent=fire,
+                     faint=mix(night, jade, 0.35), ramp=[mix(mint, jade, 0.3), mix(mint, jade, 0.55), mint, flame]),
+    }
 
 
 def fetch_public_calendar() -> dict[date, int]:
@@ -60,40 +62,3 @@ def fetch_public_calendar() -> dict[date, int]:
         m = re.match(r"(\d+) contribution", tips.get(cell, ""))
         days[date.fromisoformat(iso)] = int(m.group(1)) if m else 0
     return days
-
-
-def frame(width: float, height: float, theme: dict) -> str:
-    """The card background: a flat panel with a hairline border and corner ticks, like the portfolio.
-
-    It sits MARGIN inside the SVG, so cards placed side by side or stacked are always 2 * MARGIN apart.
-    """
-    x0, y0, x1, y1, t = MARGIN, MARGIN, width - MARGIN, height - MARGIN, 10
-    ticks = "".join(
-        f'<path d="M{x} {y + dy * t}V{y}H{x + dx * t}" fill="none" stroke="{theme["muted"]}" stroke-width="2"/>'
-        for x, y, dx, dy in ((x0 + 1, y0 + 1, 1, 1), (x1 - 1, y0 + 1, -1, 1),
-                             (x0 + 1, y1 - 1, 1, -1), (x1 - 1, y1 - 1, -1, -1))
-    )
-    return (f'<rect x="{x0 + 0.5}" y="{y0 + 0.5}" width="{x1 - x0 - 1}" height="{y1 - y0 - 1}" fill="{theme["bg"]}" '
-            f'stroke="{theme["border"]}"/>{ticks}')
-
-
-def patterns(ink: str, prefix: str) -> str:
-    """Dither fills <prefix>0-<prefix>3 on a 4x4 tile of 2px pixels, from a faint dot to a checkerboard and more."""
-    def pat(pid, rects, opacity=1):
-        body = "".join(f'<rect x="{x}" y="{y}" width="{w}" height="{w}"/>' for x, y, w in rects)
-        return (f'<pattern id="{pid}" width="4" height="4" patternUnits="userSpaceOnUse">'
-                f'<g fill="{ink}" opacity="{opacity}">{body}</g></pattern>')
-    return "".join([
-        pat(f"{prefix}0", [(0, 0, 1)], 0.45),
-        pat(f"{prefix}1", [(0, 0, 2)]),
-        pat(f"{prefix}2", [(0, 0, 2), (2, 2, 2)]),
-        pat(f"{prefix}3", [(0, 0, 2), (2, 2, 2), (2, 0, 2)]),
-    ])
-
-
-def pixel_art(rows: list[str], fill: str, px: int = 2) -> str:
-    """A '#' bitmap centred on (0, 0) as crisp squares."""
-    off = len(rows) * px / 2
-    rects = "".join(f'<rect x="{x * px - off}" y="{y * px - off}" width="{px}" height="{px}"/>'
-                    for y, row in enumerate(rows) for x, ch in enumerate(row) if ch == "#")
-    return f'<g fill="{fill}">{rects}</g>'

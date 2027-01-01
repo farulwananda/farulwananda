@@ -1,11 +1,9 @@
-"""Render the neofetch-style profile card: profile_dark.svg + profile_light.svg.
+"""Renders the profile card: profile_light.svg and profile_dark.svg.
 
-The ASCII portrait of the avatar sits on the left, the details on the right. The details end in
-live telemetry: the repository last pushed, GitHub stats, and a language-mix bar where neofetch
-would show its colour row.
+A panel as on the portfolio: the avatar in letters, who I am, what is in the bag, and live
+numbers from GitHub.
 
-Usage:
-    python scripts/profile_card.py [--offline]
+Usage: python scripts/profile_card.py [--offline]
 """
 import argparse
 import json
@@ -15,49 +13,37 @@ import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from xml.sax.saxutils import escape
 
-from common import FONT, PAD, THEMES, TZ, USER, WIDTH, fetch_public_calendar, frame
+from common import TZ, USER, WIDTH, fetch_public_calendar, themes, today
+from draw import PAD, TILE, Card, width
 from portrait import portrait
 
 ROOT = Path(__file__).resolve().parent.parent
 JOINED = date(2020, 9, 21)  # the GitHub account's creation date
-COLS = 62  # characters per details line
 
-PROFILE = [
-    ("OS", "macOS, Linux (VPS)"),
-    ("Uptime", "{uptime}"),
-    ("Location", "Bali, Indonesia"),
+ABOUT = [
     ("Role", "Software Engineer, Backend & DevOps"),
-    ("Company", "KodeKarsa (Founder)"),
+    ("Studio", "KodeKarsa, founder"),
+    ("Home", "Bali, Indonesia"),
+    ("On GitHub", "{uptime}"),
+    ("Last shipped", "{shipping}"),
+]
+BAG = [
     ("Languages", "PHP, Go, TypeScript, Python, SQL"),
     ("Frameworks", "Laravel, TanStack, Gin, FastAPI"),
     ("Data", "MySQL, PostgreSQL, Redis"),
-    ("Infra", "Linux, Google Cloud, Bun, aaPanel"),
-    ("AI.Agents", "Claude Code, Codex, Gemini"),
-    ("- Contact", None),
-    ("Website", "farulwananda.my.id"),
-    ("LinkedIn", "in/farulwananda"),
-    ("Studio", "kodekarsa.com"),
-    ("- Telemetry", None),
-    "{stats}",
+    ("Servers", "Linux, Docker, Dokploy, CI/CD"),
+    ("Cloud", "Cloudflare, Google Cloud"),
+    ("AI agents", "Claude Code, Codex, Gemini"),
 ]
 
 # Markup and notebooks outweigh code in bytes but say little about what I build.
 NOT_CODE = {"CSS", "SCSS", "HTML", "Jupyter Notebook", "Blade", "Dockerfile", "Makefile"}
 TOP_LANGUAGES = 4
 
-ASCII_COLS = 58
-ASCII_FONT, ASCII_CHAR_W = 9, 5.4
-SCREEN, SCREEN_PAD = "#08090a", 10  # the portrait always sits on a dark screen
-INFO_FONT, INFO_CHAR_W, INFO_LINE, INFO_CAP = 14, 8.4, 18.5, 10.5  # cap height puts the first line's top on PAD
-BAR_GAP, BAR_H = 12, 8  # the language bar, under the last details line
-LEGEND_FONT, LEGEND_CHAR_W, LEGEND_GAP = 11, 6.6, 16
-
 STATS_QUERY = """
 query($login: String!) {
   user(login: $login) {
-    followers { totalCount }
     repositories(ownerAffiliations: OWNER, privacy: PUBLIC, first: 100,
                  orderBy: {field: PUSHED_AT, direction: DESC}) {
       totalCount
@@ -65,8 +51,7 @@ query($login: String!) {
         name
         isFork
         pushedAt
-        stargazerCount
-        languages(first: 10, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name color } } }
+        languages(first: 10, orderBy: {field: SIZE, direction: DESC}) { edges { size node { name } } }
       }
     }
   }
@@ -120,19 +105,17 @@ def fetch_stats(token: str) -> dict:
     shipping = next(r for r in own if r["name"] != USER)  # this repo is pushed daily by the workflow
 
     sizes: dict[str, int] = {}
-    colours: dict[str, str] = {}
     for repo in own:
         for edge in repo["languages"]["edges"]:
             name = edge["node"]["name"]
             if name not in NOT_CODE:
                 sizes[name] = sizes.get(name, 0) + edge["size"]
-                colours[name] = edge["node"]["color"] or "#92979f"
     total = sum(sizes.values())
     ranked = sorted(sizes, key=sizes.get, reverse=True)
-    languages = [(name, sizes[name] / total, colours[name]) for name in ranked[:TOP_LANGUAGES]]
+    languages = [(name, sizes[name] / total) for name in ranked[:TOP_LANGUAGES]]
     rest = sum(sizes[name] for name in ranked[TOP_LANGUAGES:]) / total
     if rest:
-        languages.append(("Other", rest, None))
+        languages.append(("Other", rest))
 
     calendar_days = fetch_public_calendar()
     longest = run = 0
@@ -142,9 +125,7 @@ def fetch_stats(token: str) -> dict:
 
     return {
         "repos": user["repositories"]["totalCount"],
-        "stars": sum(r["stargazerCount"] for r in repos),
         "commits": commits,
-        "followers": user["followers"]["totalCount"],
         "shipping": (shipping["name"], datetime.fromisoformat(shipping["pushedAt"])),
         "languages": languages,
         "year": sum(calendar_days.values()),
@@ -152,128 +133,81 @@ def fetch_stats(token: str) -> dict:
     }
 
 
-def ago(when: datetime, now: datetime) -> str:
-    days = (now.date() - when.astimezone(TZ).date()).days
-    return "today" if days == 0 else "yesterday" if days == 1 else f"{days}d ago"
+def ago(when: datetime) -> str:
+    days = (today() - when.astimezone(TZ).date()).days
+    return "today" if days == 0 else "yesterday" if days == 1 else f"{days} days ago"
 
 
-def uptime(today: date) -> str:
-    months = (today.year - JOINED.year) * 12 + today.month - JOINED.month - (today.day < JOINED.day)
-    anchor_month = JOINED.month - 1 + months
-    anchor = date(JOINED.year + anchor_month // 12, anchor_month % 12 + 1, JOINED.day)
-    years, months = divmod(months, 12)
-
-    def unit(n, word):
-        return f"{n} {word}{'' if n == 1 else 's'}"
-
-    return f"{unit(years, 'year')}, {unit(months, 'month')}, {unit((today - anchor).days, 'day')}"
+def uptime(day: date) -> str:
+    months = (day.year - JOINED.year) * 12 + day.month - JOINED.month - (day.day < JOINED.day)
+    parts = [(months // 12, "year"), (months % 12, "month")]
+    return ", ".join(f"{n} {word}{'' if n == 1 else 's'}" for n, word in parts if n)
 
 
-Spans = list[tuple[str, str]]
+PORTRAIT = 280
+COLS = 90  # letters across it
+SCREEN = "#06161a"  # dark by day too, because the letters shine
+ROW = 31
 
 
-def kv(key: str, value: str, width: int) -> Spans:
-    """'. Key: ...... value', padded with dots to `width` characters."""
-    head, tail = f"{key}:", f" {value}"
-    dots = width - 2 - len(head) - len(tail) - 1
-    if dots < 2:
-        raise ValueError(f"line too long for {width} columns: {key}: {value}")
-    return [("dim", ". "), ("key", key), ("text", ":"), ("dim", " " + "." * dots), ("value", tail)]
+def render(theme: dict, stats: dict, day: date) -> str:
+    side = PORTRAIT
+    x = PAD + side + 12 + 34
+    right = WIDTH - PAD
+    top = 142
+    rows = len(ABOUT) + len(BAG)
+    tiles_y = top + rows * ROW + 46
+    bar_y = tiles_y + TILE + 50
+    card = Card(WIDTH, bar_y + 20 + 26 + PAD, "Farul Ahmad Wananda, Software Engineer (Backend & DevOps)")
+    card.panel(theme)
+    card.sign(PAD, 32, "The traveler", "About me", theme)
 
+    # The avatar in a slot, over the height of the lines beside it.
+    card.box(PAD, top, side + 12, side + 12, theme["night"])
+    card.box(PAD + 6, top + 6, side, side, SCREEN)
+    card.letters(PAD + 12, top + 12, side - 12, side - 12, portrait(COLS))
+    card.text(PAD + (side + 12) / 2, top + side + 12 + 34, f"@{USER}", 19, theme["ink"], "pixel", "middle")
 
-def rule(title: str, width: int) -> Spans:
-    return [("text", title + " "), ("line", "—" * (width - len(title) - 1))]
+    values = dict(uptime=uptime(day), shipping=f"{stats['shipping'][0]}, {ago(stats['shipping'][1])}")
+    y = top + 17
+    for group in (ABOUT, BAG):
+        for key, value in group:
+            card.text(x, y, key, 17, theme["soft"], "pixel")
+            card.text(x + 150, y, value.format(**values), 19, theme["ink"])
+            y += ROW
+        if group is ABOUT:
+            # A row of squares between who and what.
+            for dot in range(round(x), right - 4, 12):
+                card.rect(dot, y - 15, 4, 4, theme["tile"])
+            y += 12
 
+    card.tiles(tiles_y, [
+        ("flame", f"{stats['year']:,}", "contributions a year"),
+        ("blocks", f"{stats['commits']:,}", "commits so far"),
+        ("chest", f"{stats['repos']}", "public repositories"),
+        ("chain", f"{stats['longest']}", "days in a row, best"),
+    ], theme)
 
-def pair(left: tuple[str, str], right: tuple[str, str], width: int) -> Spans:
-    """Two key/values on one line, split by ' | '."""
-    split = width // 2 + 5
-    return kv(*left, split) + [("dim", " | ")] + kv(*right, width - split - 1)[1:]
-
-
-def info_lines(stats: dict, today: date) -> list[Spans]:
-    lines = [rule(f"farul@{USER}", COLS)]
-    for row in PROFILE:
-        if row == "{stats}":
-            name, pushed = stats["shipping"]
-            lines.append(kv("Shipping", f"{name} ({ago(pushed, datetime.now(TZ))})", COLS))
-            lines.append(pair(("Repos", str(stats["repos"])), ("Stars", f"{stats['stars']:,}"), COLS))
-            lines.append(pair(("Commits", f"{stats['commits']:,}"), ("Followers", f"{stats['followers']:,}"), COLS))
-            lines.append(pair(("Contrib.1y", f"{stats['year']:,}"), ("Streak.Max", f"{stats['longest']}d"), COLS))
-        elif row[1] is None:
-            lines.append(rule(row[0], COLS))
-        else:
-            lines.append(kv(row[0], row[1].format(uptime=uptime(today)), COLS))
-    return lines
-
-
-def render(theme: dict, info: list[Spans], languages: list[tuple[str, float, str | None]]) -> str:
-    """The details fill the right of the card; the portrait's screen spans the same height on the left."""
-    info_w = COLS * INFO_CHAR_W
-    first = PAD + INFO_CAP
-    bar_y = first + (len(info) - 1) * INFO_LINE + BAR_GAP
-    legend_y = bar_y + BAR_H + LEGEND_GAP
-    content_h = legend_y + 1 - PAD  # the legend's baseline (plus its hairline descent) is the content edge
-    height = round(PAD * 2 + content_h)
-    x = WIDTH - PAD - info_w
-    colours = {"text": theme["text"], "key": theme["muted"], "value": theme["text"], "dim": theme["guide"],
-               "line": theme["border"]}
-
-    out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}" '
-        f'font-family="{FONT}" role="img" aria-label="Farul Ahmad Wananda, Software Engineer (Backend &amp; DevOps)">',
-        "<style>text { white-space: pre; }</style>",
-        frame(WIDTH, height, theme),
-    ]
-
-    cells = portrait(ASCII_COLS)
-    ascii_w = ASCII_COLS * ASCII_CHAR_W
-    line = (content_h - 2 * SCREEN_PAD) / len(cells)
-    out.append(f'<rect x="{PAD + 0.5}" y="{PAD + 0.5}" width="{ascii_w + 2 * SCREEN_PAD - 1:.1f}" '
-               f'height="{content_h - 1:.1f}" fill="{SCREEN}" stroke="{theme["border"]}"/>')
-    out.append(f'<g font-size="{ASCII_FONT}">')
-    for i, row in enumerate(cells):
-        runs: list[list[str]] = []  # neighbouring cells of one colour share a tspan
-        for ch, fill in row:
-            if runs and runs[-1][0] == fill:
-                runs[-1][1] += ch
-            else:
-                runs.append([fill, ch])
-        tspans = "".join(f'<tspan fill="{fill}">{escape(text)}</tspan>' for fill, text in runs)
-        baseline = PAD + SCREEN_PAD + i * line + (line + ASCII_FONT * 0.7) / 2
-        out.append(f'<text x="{PAD + SCREEN_PAD}" y="{baseline:.1f}" textLength="{ascii_w:.1f}" '
-                   f'lengthAdjust="spacing">{tspans}</text>')
-    out.append("</g>")
-
-    out.append(f'<g font-size="{INFO_FONT}">')
-    for i, spans in enumerate(info):
-        n = sum(len(t) for _, t in spans)
-        tspans = "".join(f'<tspan fill="{colours[s]}">{escape(t)}</tspan>' for s, t in spans)
-        out.append(f'<text x="{x:.1f}" y="{first + i * INFO_LINE:.1f}" textLength="{n * INFO_CHAR_W:.1f}" '
-                   f'lengthAdjust="spacing">{tspans}</text>')
-    out.append("</g>")
-
-    # The language mix: one bar split by share, and a legend spread across the same width.
-    bar_x, bar_w = x + 2 * INFO_CHAR_W, info_w - 2 * INFO_CHAR_W
-    out.append('<g shape-rendering="crispEdges">')
-    left = bar_x
-    for (name, share, _), colour in zip(languages, theme["shades"]):
-        w = bar_w * share
-        out.append(f'<rect x="{left:.1f}" y="{bar_y:.1f}" width="{max(w - 2, 1):.1f}" height="{BAR_H}" '
-                   f'fill="{colour}"><title>{escape(name)} {share:.0%}</title></rect>')
-        left += w
-    labels = [f"{name} {share:.0%}" for name, share, _ in languages]
-    swatch = 14  # a square and a space before each label
-    used = sum(swatch + len(label) * LEGEND_CHAR_W for label in labels)
-    spacing = (bar_w - used) / max(len(labels) - 1, 1)
-    left = bar_x
-    for (name, share, _), label, colour in zip(languages, labels, theme["shades"]):
-        out.append(f'<rect x="{left:.1f}" y="{legend_y - 8:.1f}" width="8" height="8" fill="{colour}"/>'
-                   f'<text x="{left + swatch:.1f}" y="{legend_y:.1f}" font-size="{LEGEND_FONT}" '
-                   f'textLength="{len(label) * LEGEND_CHAR_W:.1f}" fill="{theme["muted"]}">{escape(label)}</text>')
-        left += swatch + len(label) * LEGEND_CHAR_W + spacing
-    out.append("</g></svg>")
-    return "\n".join(out) + "\n"
+    # The language mix, a square for about every hundredth.
+    card.text(PAD, bar_y - 14, "Code in public repositories", 17, theme["soft"], "pixel")
+    cells = (right - PAD + 2) // 12
+    colours = [theme["accent"], *theme["ramp"]]
+    at, sum_ = 0, 0.0
+    spots = []
+    for (name, share), colour in zip(stats["languages"], colours):
+        sum_ += share
+        end = round(cells * sum_)
+        for cell in range(at, end):
+            card.rect(PAD + cell * 12, bar_y, 10, 20, colour)
+        spots.append((f"{name} {share:.0%}", colour))
+        at = end
+    used = sum(18 + width(label, 15) for label, _ in spots)
+    space = (right - PAD - used) / max(len(spots) - 1, 1)
+    left = PAD
+    for label, colour in spots:
+        card.rect(left, bar_y + 33, 11, 11, colour)
+        left = card.text(left + 18, bar_y + 44, label, 15, theme["ink"]) + space
+    return card.svg()
 
 
 def main() -> None:
@@ -282,18 +216,17 @@ def main() -> None:
     args = ap.parse_args()
 
     if args.offline:
-        stats = dict(repos=42, stars=12, commits=1234, followers=21, year=900, longest=30,
+        stats = dict(repos=42, commits=1234, year=900, longest=30,
                      shipping=("example-repo", datetime.now(timezone.utc) - timedelta(days=2)),
-                     languages=[("PHP", 0.4, "#4F5D95"), ("Go", 0.3, "#00ADD8"), ("Other", 0.3, None)])
+                     languages=[("PHP", 0.4), ("Go", 0.3), ("Other", 0.3)])
     else:
         stats = fetch_stats(os.environ.get("ACCESS_TOKEN") or os.environ["GITHUB_TOKEN"])
     print("stats:", stats)
 
-    info = info_lines(stats, datetime.now(TZ).date())
-    for name, theme in THEMES.items():
-        path = ROOT / f"profile_{name}.svg"
-        path.write_text(render(theme, info, stats["languages"]), encoding="utf-8")
-        print("wrote", path.name)
+    day = today()
+    for name, theme in themes(day).items():
+        (ROOT / f"profile_{name}.svg").write_text(render(theme, stats, day), encoding="utf-8")
+        print(f"wrote profile_{name}.svg")
 
 
 if __name__ == "__main__":
